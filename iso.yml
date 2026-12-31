@@ -1,0 +1,17 @@
+name: ISOを作る
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker run --rm --privileged -v "$PWD:/src" debian:trixie bash /src/build.sh
+      - run: |
+          test -f imakana-os.iso
+          if [ "$(stat -c%s imakana-os.iso)" -ge 2147000000 ]; then split -b 1900M imakana-os.iso imakana-os.iso.part-; rm -f imakana-os.iso; fi
+          gh release create "iso-$GITHUB_RUN_NUMBER" imakana-os.iso* --title "IMAKANA OS ISO $GITHUB_RUN_NUMBER" --notes "ISOをダウンロードしてRufusで書き込みます"
+        env:
+          GH_TOKEN: ${{ github.token }}
